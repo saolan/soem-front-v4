@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -44,6 +44,8 @@ interface PropsCertificado {
   onCambiosPendientes?: (hayCambios: boolean) => void
   /** Tras guardar el certificado (ej. volver al listado). */
   onGuardado?: () => void
+  /** Enfoca el emisor al abrir (recién creada la sucursal). */
+  enfocarAlAbrir?: boolean
 }
 
 function Formulario({
@@ -53,6 +55,7 @@ function Formulario({
   puedeEliminar,
   onCambiosPendientes,
   onGuardado,
+  enfocarAlAbrir = false,
 }: PropsCertificado & { certificado: SucuCertEmisDTO | null }) {
   const existe = certificado !== null
   const emisores = useComboCertificadosEmisor()
@@ -82,6 +85,22 @@ function Formulario({
   useEffect(() => {
     onCambiosPendientes?.(isDirty)
   }, [isDirty, onCambiosPendientes])
+
+  // El combo está deshabilitado (no recibe el foco) hasta que cargan los
+  // emisores; se enfoca una sola vez aunque la lista se vuelva a cargar.
+  const enfocado = useRef(false)
+  const emisoresListos = emisores.isSuccess
+  useEffect(() => {
+    if (
+      enfocarAlAbrir &&
+      puedeModificar &&
+      emisoresListos &&
+      !enfocado.current
+    ) {
+      enfocado.current = true
+      formulario.setFocus("certEmisId")
+    }
+  }, [enfocarAlAbrir, puedeModificar, emisoresListos, formulario])
 
   const enviar = formulario.handleSubmit(async (valores) => {
     setAviso(null)
