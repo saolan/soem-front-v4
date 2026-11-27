@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react"
+import { cleanup, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { InitialEntry } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -245,7 +245,9 @@ describe("PaginaSucursal", () => {
       const ruta = String(url)
       if (init?.method === "POST") return respuestaApi(sucursal, 201)
       if (ruta.endsWith("/certificado-emision")) return respuestaApi(null, 404)
-      if (ruta.endsWith("/combo")) return respuestaApi([])
+      if (ruta.endsWith("/combo")) {
+        return respuestaApi([{ valor: 3, etiqueta: "Security Data" }])
+      }
       return respuestaApi(sucursal)
     })
     const usuario = userEvent.setup()
@@ -264,6 +266,30 @@ describe("PaginaSucursal", () => {
         ([url]) => String(url) === "/api/v1/sucursales/7"
       )
     ).toBe(false)
+    // El siguiente paso es el certificado: el foco va al emisor.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByLabelText("Emisor del certificado")
+      )
+    )
+  })
+
+  it("al abrir la edición desde el listado el foco va al código", async () => {
+    fetchSimulado.mockImplementation(async (url) => {
+      const ruta = String(url)
+      if (ruta.endsWith("/certificado-emision")) return respuestaApi(null, 404)
+      if (ruta.endsWith("/combo")) {
+        return respuestaApi([{ valor: 3, etiqueta: "Security Data" }])
+      }
+      return respuestaApi(sucursal)
+    })
+    renderizar(DESDE_LISTADO)
+
+    const emisor = await screen.findByLabelText("Emisor del certificado")
+    await waitFor(() =>
+      expect(emisor.hasAttribute("disabled") || emisor.ariaDisabled).toBeFalsy()
+    )
+    expect(document.activeElement).toBe(screen.getByLabelText("Código"))
   })
 
   it("certificado: sin certificado exige la clave y refleja el error del servicio", async () => {
