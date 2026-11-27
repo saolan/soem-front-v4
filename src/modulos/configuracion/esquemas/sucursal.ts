@@ -239,7 +239,6 @@ export const CAMPOS_ORDEN_SUCURSAL = [
   "codigo",
   "descri",
   "ruc",
-  "ciudad",
   "matriz",
   "estado",
 ] as const
@@ -251,7 +250,6 @@ export const FILTROS_SUCURSAL = [
   "codigo",
   "descri",
   "ruc",
-  "ciudad",
   "matriz",
   "estado",
 ] as const
