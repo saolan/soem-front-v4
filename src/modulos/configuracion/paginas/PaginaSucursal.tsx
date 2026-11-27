@@ -1,6 +1,7 @@
 import { useState } from "react"
-import { useNavigate, useParams } from "react-router"
+import { useLocation, useNavigate, useParams } from "react-router"
 import { toast } from "sonner"
+import { z } from "zod"
 
 import { mensajeDeError } from "@/compartido/api/errores"
 import { AvisoError } from "@/compartido/componentes/AvisoError"
@@ -38,6 +39,10 @@ const DATOS_CERTIFICADO = "el certificado de firma electrónica"
 // Migas de pan de las pantallas de una sucursal.
 const MIGAS = { modulo: "Configuración", etiquetaListado: "Sucursales" }
 
+// `state` con el que el alta abre la edición: el siguiente paso es el
+// certificado, por eso recibe el foco en lugar del código.
+const esquemaEstadoAlta = z.object({ enfocarCertificado: z.literal(true) })
+
 /** Alta de una sucursal. Al crearla se pasa a su edición (certificado). */
 export function PaginaNuevaSucursal() {
   const navegar = useNavigate()
@@ -49,14 +54,17 @@ export function PaginaNuevaSucursal() {
     sucursal: { pendiente: cambiosSucursal, descripcion: DATOS_SUCURSAL },
   })
 
-  // La edición conserva el retorno al listado.
+  // La edición conserva el retorno al listado y enfoca el certificado.
   const guardar = (valores: SucursalFormulario) =>
     salida.sinAviso("sucursal", async () => {
       const { datos, mensaje } = await crear.mutateAsync(valores)
       toast.success(mensaje)
+      const estado: z.infer<typeof esquemaEstadoAlta> = {
+        enfocarCertificado: true,
+      }
       void navegar(rutaSucursal(datos.sucursalId), {
         replace: true,
-        state: listado.estado,
+        state: { ...listado.estado, ...estado },
       })
     })
 
@@ -107,6 +115,9 @@ function EdicionSucursal({
   rutaListado: string
 }) {
   const navegar = useNavigate()
+  const enfocarCertificado = esquemaEstadoAlta.safeParse(
+    useLocation().state
+  ).success
   const sucursal = useSucursal(sucursalId)
   const modificar = useModificarSucursal(sucursalId)
   const activar = useActivarSucursal()
@@ -223,9 +234,11 @@ function EdicionSucursal({
         onGuardar={guardar}
         onCancelar={() => void navegar(rutaListado)}
         onCambiosPendientes={setCambiosSucursal}
+        enfocarAlAbrir={!enfocarCertificado}
       />
       <FormularioCertificado
         sucursalId={sucursalId}
+        enfocarAlAbrir={enfocarCertificado}
         puedeModificar={puedeModificar}
         puedeEliminar={puedeEliminar}
         onCambiosPendientes={setCambiosCertificado}

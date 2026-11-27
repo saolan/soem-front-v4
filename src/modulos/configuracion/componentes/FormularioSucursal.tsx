@@ -41,6 +41,11 @@ interface PropsFormularioSucursal {
   onCancelar: () => void
   /** Informa si hay cambios sin guardar (aviso al salir de la página). */
   onCambiosPendientes?: (hayCambios: boolean) => void
+  /**
+   * Enfoca el primer campo al abrir. Recién creada la sucursal el foco va al
+   * certificado, el siguiente paso.
+   */
+  enfocarAlAbrir?: boolean
 }
 
 // Valor visible de los interruptores sí/no (como Activo/Inactivo en Estado).
@@ -56,6 +61,7 @@ export function FormularioSucursal({
   onGuardar,
   onCancelar,
   onCambiosPendientes,
+  enfocarAlAbrir = true,
 }: PropsFormularioSucursal) {
   const [aviso, setAviso] = useState<string | null>(null)
   const formulario = useForm<SucursalFormulario>({
@@ -72,10 +78,10 @@ export function FormularioSucursal({
   // Al abrir el alta o la edición se escribe directo en el primer campo, sin
   // tener que hacer clic. En consulta (sin permiso) no hay nada que editar.
   useEffect(() => {
-    if (!soloLectura) {
+    if (enfocarAlAbrir && !soloLectura) {
       formulario.setFocus("codigo")
     }
-  }, [formulario, soloLectura])
+  }, [formulario, soloLectura, enfocarAlAbrir])
 
   const enviar = formulario.handleSubmit(async (valores) => {
     setAviso(null)
