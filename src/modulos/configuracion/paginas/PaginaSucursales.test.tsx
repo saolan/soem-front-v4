@@ -1,5 +1,6 @@
 import { cleanup, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useRutaRetorno } from "@/compartido/hooks/useRutaRetorno"
@@ -181,6 +182,38 @@ describe("PaginaSucursales", () => {
         )
       ).toBe(true)
     )
+  })
+
+  it("al no poder desactivar la última matriz activa muestra el mensaje del API", async () => {
+    const errorToast = vi.spyOn(toast, "error")
+    fetchSimulado.mockImplementation(async (_url, init) =>
+      init?.method === "DELETE"
+        ? respuestaApi(null, 409, {
+            mensaje: "No se puede desactivar la última sucursal matriz activa",
+            errores: [],
+          })
+        : respuestaApi([sucursal], 200, { paginacion })
+    )
+    const usuario = userEvent.setup()
+    renderizar(TODOS)
+    await screen.findAllByText("Matriz Quito")
+
+    await usuario.click(
+      within(screen.getByRole("table")).getByRole("button", {
+        name: "Eliminar Matriz Quito",
+      })
+    )
+    const dialogo = await screen.findByRole("alertdialog")
+    await usuario.click(
+      within(dialogo).getByRole("button", { name: "Eliminar" })
+    )
+
+    await vi.waitFor(() =>
+      expect(errorToast).toHaveBeenCalledWith(
+        "No se puede desactivar la última sucursal matriz activa"
+      )
+    )
+    errorToast.mockRestore()
   })
 
   it("una sucursal inactiva ofrece Activar en lugar de Eliminar", async () => {

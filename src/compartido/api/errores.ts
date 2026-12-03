@@ -28,6 +28,7 @@ const MENSAJES_POR_ESTADO: Record<number, string> = {
   403: "No tiene permiso para realizar esta acción",
   404: "El recurso solicitado no existe",
   409: "La operación entra en conflicto con otro registro",
+  429: "Demasiados intentos. Intente nuevamente más tarde",
   502: SERVIDOR_NO_DISPONIBLE,
   503: SERVIDOR_NO_DISPONIBLE,
   504: SERVIDOR_NO_DISPONIBLE,

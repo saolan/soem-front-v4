@@ -143,6 +143,24 @@ describe("PaginaLogin", () => {
     expect(sesion.iniciarSesion).not.toHaveBeenCalled()
   })
 
+  it("con la cuenta bloqueada (429) muestra el mensaje del back-end tal cual", async () => {
+    const mensaje =
+      "Cuenta bloqueada temporalmente por intentos fallidos. Intente nuevamente en 15 minutos"
+    fetchSimulado.mockResolvedValue(
+      respuestaJson({ exito: false, mensaje, datos: null, errores: [] }, 429)
+    )
+    const sesion = renderizar()
+
+    await ingresar("aperez", "correcta")
+
+    const aviso = await screen.findByRole("alert")
+    expect(aviso.textContent).toContain(mensaje)
+    expect(aviso.textContent).not.toContain("Usuario o clave incorrectos")
+    // Sin renovación: solo la llamada al login.
+    expect(fetchSimulado).toHaveBeenCalledTimes(1)
+    expect(sesion.iniciarSesion).not.toHaveBeenCalled()
+  })
+
   it("asocia los errores de campo del back-end a cada control", async () => {
     fetchSimulado.mockResolvedValue(
       respuestaJson(
