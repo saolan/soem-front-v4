@@ -111,7 +111,10 @@ describe("PaginaSucursal", () => {
             campo: "codigo",
             detalle: "Ya existe una sucursal con este código",
           },
-          { campo: "ruc", detalle: "Ya existe una sucursal con este RUC" },
+          {
+            campo: "descri",
+            detalle: "Ya existe una sucursal con esta descripción",
+          },
         ],
       })
     )
@@ -127,7 +130,9 @@ describe("PaginaSucursal", () => {
     expect(
       screen.getByLabelText("Código").getAttribute("aria-describedby")
     ).toBe(errorCodigo.id)
-    expect(screen.getByText("Ya existe una sucursal con este RUC")).toBeTruthy()
+    expect(
+      screen.getByText("Ya existe una sucursal con esta descripción")
+    ).toBeTruthy()
     expect(
       screen.getByText("La sucursal entra en conflicto con datos existentes")
     ).toBeTruthy()
@@ -202,7 +207,12 @@ describe("PaginaSucursal", () => {
         respuestaApi(null, 409, {
           mensaje: "La sucursal entra en conflicto con datos existentes",
           errores: [
-            { campo: "ruc", detalle: "Ya existe una sucursal con este RUC" },
+            // Descripción va después de Código en el formulario: se enfoca
+            // el primero que devuelve el back-end, no el primero en pantalla.
+            {
+              campo: "descri",
+              detalle: "Ya existe una sucursal con esta descripción",
+            },
             {
               campo: "codigo",
               detalle: "Ya existe una sucursal con este código",
@@ -218,8 +228,8 @@ describe("PaginaSucursal", () => {
         screen.getByRole("button", { name: "Crear sucursal" })
       )
 
-      await screen.findByText("Ya existe una sucursal con este RUC")
-      expect(document.activeElement).toBe(screen.getByLabelText("RUC"))
+      await screen.findByText("Ya existe una sucursal con esta descripción")
+      expect(document.activeElement).toBe(screen.getByLabelText("Descripción"))
     })
 
     it("error general sin campo: enfoca el aviso", async () => {
@@ -480,6 +490,41 @@ describe("PaginaSucursal", () => {
       )
       expect(llamada("PUT", "/api/v1/sucursales/7")).toBe(true)
       expect(llamada("DELETE", "/api/v1/sucursales/7")).toBe(true)
+    })
+
+    it("la última matriz activa: el 409 del DELETE se muestra y no sale de la edición", async () => {
+      const mensaje = "No se puede desactivar la última sucursal matriz activa"
+      fetchSimulado.mockImplementation(async (url, init) => {
+        const ruta = String(url)
+        if (init?.method === "DELETE") {
+          return respuestaApi(null, 409, { mensaje, errores: [] })
+        }
+        if (ruta.endsWith("/certificado-emision"))
+          return respuestaApi(null, 404)
+        if (ruta.endsWith("/combo")) return respuestaApi([])
+        return respuestaApi({ ...sucursal, matriz: true })
+      })
+      const usuario = userEvent.setup()
+      renderizar("/configuracion/sucursales/7")
+
+      await usuario.click(await screen.findByRole("switch", { name: "Estado" }))
+      await usuario.click(
+        screen.getByRole("button", { name: "Guardar cambios" })
+      )
+      const dialogo = await screen.findByRole("alertdialog", {
+        name: "Desactivar sucursal",
+      })
+      await usuario.click(
+        within(dialogo).getByRole("button", { name: "Desactivar" })
+      )
+
+      const aviso = await screen.findByRole("alert")
+      expect(aviso.textContent).toContain(mensaje)
+      expect(llamada("PUT", "/api/v1/sucursales/7")).toBe(true)
+      expect(llamada("DELETE", "/api/v1/sucursales/7")).toBe(true)
+      expect(screen.getByLabelText("Ubicación").textContent).toBe(
+        "/configuracion/sucursales/7"
+      )
     })
 
     it("al cancelar la confirmación no guarda y conserva los cambios", async () => {
