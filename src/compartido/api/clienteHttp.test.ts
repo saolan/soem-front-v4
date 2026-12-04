@@ -125,13 +125,12 @@ describe("clienteHttp", () => {
     }
   })
 
-  it("con 401 sin cuerpo y refresh rechazado (401) expira la sesión", async () => {
+  it("con 401 sin cuerpo y refresh rechazado dos veces (401) expira la sesión", async () => {
     const alExpirar = vi.fn()
-    desregistrar = registrarManejadoresSesion({
-      renovar: () =>
-        Promise.reject(new ErrorApi(401, "Sesión inválida o expirada")),
-      alExpirar,
-    })
+    const renovar = vi.fn(() =>
+      Promise.reject(new ErrorApi(401, "Sesión inválida o expirada"))
+    )
+    desregistrar = registrarManejadoresSesion({ renovar, alExpirar })
     fetchSimulado.mockResolvedValue(new Response("", { status: 401 }))
 
     const error = await clienteHttp("/a", { esquema: esquemaPrueba }).catch(
@@ -141,7 +140,183 @@ describe("clienteHttp", () => {
     expect(error).toBeInstanceOf(ErrorApi)
     expect((error as ErrorApi).estado).toBe(401)
     expect((error as ErrorApi).message).toBe("Debe iniciar sesión nuevamente")
+    // Primer intento y su único reintento.
+    expect(renovar).toHaveBeenCalledTimes(2)
     expect(alExpirar).toHaveBeenCalledTimes(1)
+  })
+
+  describe("renovación contra POST /auth/refresh", () => {
+    const sesionRenovada = (accessToken: string) =>
+      exito({ accessToken, expiraEnSegundos: 900 })
+
+    // Igual que ContextoSesion: renueva con clienteHttp y guarda el token.
+    function registrarRenovacionReal(alExpirar = vi.fn()) {
+      desregistrar = registrarManejadoresSesion({
+        renovar: async () => {
+          const { datos } = await clienteHttp("/auth/refresh", {
+            metodo: "POST",
+            esquema: z.object({ accessToken: z.string() }),
+          })
+          establecerToken(datos.accessToken)
+          return true
+        },
+        alExpirar: () => {
+          establecerToken(null)
+          alExpirar()
+        },
+      })
+      return alExpirar
+    }
+
+    const llamadasRefresh = () =>
+      fetchSimulado.mock.calls.filter(
+        ([url]) => String(url) === "/api/v1/auth/refresh"
+      )
+
+    it("renueva y repite la petición original sin que el usuario lo note", async () => {
+      establecerToken("vencido")
+      registrarRenovacionReal()
+      fetchSimulado.mockImplementation(async (url, init) => {
+        if (String(url) === "/api/v1/auth/refresh") {
+          return sesionRenovada("nuevo")
+        }
+        return encabezado(init, "Authorization") === "Bearer nuevo"
+          ? exito({ id: 5 })
+          : new Response(null, { status: 401 })
+      })
+
+      const { datos } = await clienteHttp("/a", { esquema: esquemaPrueba })
+
+      expect(datos.id).toBe(5)
+      const [refresh] = llamadasRefresh()
+      expect(refresh?.[1]?.method).toBe("POST")
+      expect(refresh?.[1]?.credentials).toBe("include")
+      expect(refresh?.[1]?.body).toBeUndefined()
+      expect(fetchSimulado).toHaveBeenCalledTimes(3)
+    })
+
+    it("varias peticiones con el token vencido producen un único refresh", async () => {
+      establecerToken("vencido")
+      registrarRenovacionReal()
+      fetchSimulado.mockImplementation(async (url, init) => {
+        if (String(url) === "/api/v1/auth/refresh") {
+          await new Promise((resolver) => setTimeout(resolver, 10))
+          return sesionRenovada("nuevo")
+        }
+        return encabezado(init, "Authorization") === "Bearer nuevo"
+          ? exito({ id: 1 })
+          : new Response(null, { status: 401 })
+      })
+
+      await Promise.all(
+        ["/a", "/b", "/c", "/d"].map((ruta) =>
+          clienteHttp(ruta, { esquema: esquemaPrueba })
+        )
+      )
+
+      expect(llamadasRefresh()).toHaveLength(1)
+    })
+
+    it("si el refresh responde 401, espera y lo reintenta una vez (otra pestaña rotó la cookie)", async () => {
+      establecerToken("vencido")
+      const alExpirar = registrarRenovacionReal()
+      let intentosRefresh = 0
+      const instantes: number[] = []
+      fetchSimulado.mockImplementation(async (url, init) => {
+        if (String(url) === "/api/v1/auth/refresh") {
+          instantes.push(Date.now())
+          intentosRefresh += 1
+          return intentosRefresh === 1
+            ? new Response(null, { status: 401 })
+            : sesionRenovada("nuevo")
+        }
+        return encabezado(init, "Authorization") === "Bearer nuevo"
+          ? exito({ id: 2 })
+          : new Response(null, { status: 401 })
+      })
+
+      const { datos } = await clienteHttp("/a", { esquema: esquemaPrueba })
+
+      expect(datos.id).toBe(2)
+      expect(llamadasRefresh()).toHaveLength(2)
+      // Margen de 50 ms por la resolución de los temporizadores.
+      expect((instantes[1] ?? 0) - (instantes[0] ?? 0)).toBeGreaterThanOrEqual(
+        250
+      )
+      expect(alExpirar).not.toHaveBeenCalled()
+    })
+
+    it("con el refresh vencido o revocado borra el token y lleva al login", async () => {
+      establecerToken("vencido")
+      const alExpirar = registrarRenovacionReal()
+      fetchSimulado.mockResolvedValue(new Response(null, { status: 401 }))
+
+      await expect(
+        clienteHttp("/a", { esquema: esquemaPrueba })
+      ).rejects.toMatchObject({ estado: 401 })
+
+      expect(llamadasRefresh()).toHaveLength(2)
+      expect(alExpirar).toHaveBeenCalledTimes(1)
+      // Sin token en memoria: la siguiente petición no envía Authorization.
+      fetchSimulado.mockClear()
+      fetchSimulado.mockResolvedValue(exito({ id: 1 }))
+      await clienteHttp("/b", { esquema: esquemaPrueba })
+      expect(
+        encabezado(fetchSimulado.mock.calls[0]?.[1], "Authorization")
+      ).toBeUndefined()
+    })
+
+    it("una petición repetida que vuelve a recibir 401 no renueva otra vez", async () => {
+      establecerToken("vencido")
+      const alExpirar = registrarRenovacionReal()
+      fetchSimulado.mockImplementation(async (url) =>
+        String(url) === "/api/v1/auth/refresh"
+          ? sesionRenovada("nuevo")
+          : new Response(null, { status: 401 })
+      )
+
+      await expect(
+        clienteHttp("/a", { esquema: esquemaPrueba })
+      ).rejects.toMatchObject({ estado: 401 })
+
+      // Petición original, un refresh y una sola repetición.
+      expect(fetchSimulado).toHaveBeenCalledTimes(3)
+      expect(llamadasRefresh()).toHaveLength(1)
+      expect(alExpirar).not.toHaveBeenCalled()
+    })
+
+    it("un fallo de red no se trata como sesión vencida", async () => {
+      establecerToken("vigente")
+      const alExpirar = registrarRenovacionReal()
+      fetchSimulado.mockRejectedValue(new TypeError("Failed to fetch"))
+
+      await expect(
+        clienteHttp("/a", { esquema: esquemaPrueba })
+      ).rejects.toMatchObject({ estado: 0 })
+
+      expect(llamadasRefresh()).toHaveLength(0)
+      expect(alExpirar).not.toHaveBeenCalled()
+    })
+
+    it("un 429 del login no dispara la renovación y conserva el mensaje", async () => {
+      const alExpirar = registrarRenovacionReal()
+      const mensaje =
+        "Cuenta bloqueada temporalmente por intentos fallidos. Intente nuevamente en 15 minutos"
+      fetchSimulado.mockResolvedValue(
+        respuestaJson({ exito: false, mensaje, errores: [] }, 429)
+      )
+
+      await expect(
+        clienteHttp("/auth/login", {
+          metodo: "POST",
+          cuerpo: { usuario: "a", clave: "b" },
+          esquema: esquemaPrueba,
+        })
+      ).rejects.toMatchObject({ estado: 429, message: mensaje })
+
+      expect(llamadasRefresh()).toHaveLength(0)
+      expect(alExpirar).not.toHaveBeenCalled()
+    })
   })
 
   it.each([

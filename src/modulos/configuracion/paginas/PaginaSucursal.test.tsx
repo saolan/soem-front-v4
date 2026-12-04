@@ -111,7 +111,10 @@ describe("PaginaSucursal", () => {
             campo: "codigo",
             detalle: "Ya existe una sucursal con este código",
           },
-          { campo: "ruc", detalle: "Ya existe una sucursal con este RUC" },
+          {
+            campo: "descri",
+            detalle: "Ya existe una sucursal con esta descripción",
+          },
         ],
       })
     )
@@ -127,7 +130,9 @@ describe("PaginaSucursal", () => {
     expect(
       screen.getByLabelText("Código").getAttribute("aria-describedby")
     ).toBe(errorCodigo.id)
-    expect(screen.getByText("Ya existe una sucursal con este RUC")).toBeTruthy()
+    expect(
+      screen.getByText("Ya existe una sucursal con esta descripción")
+    ).toBeTruthy()
     expect(
       screen.getByText("La sucursal entra en conflicto con datos existentes")
     ).toBeTruthy()
@@ -202,7 +207,12 @@ describe("PaginaSucursal", () => {
         respuestaApi(null, 409, {
           mensaje: "La sucursal entra en conflicto con datos existentes",
           errores: [
-            { campo: "ruc", detalle: "Ya existe una sucursal con este RUC" },
+            // Descripción va después de Código en el formulario: se enfoca
+            // el primero que devuelve el back-end, no el primero en pantalla.
+            {
+              campo: "descri",
+              detalle: "Ya existe una sucursal con esta descripción",
+            },
             {
               campo: "codigo",
               detalle: "Ya existe una sucursal con este código",
@@ -218,8 +228,8 @@ describe("PaginaSucursal", () => {
         screen.getByRole("button", { name: "Crear sucursal" })
       )
 
-      await screen.findByText("Ya existe una sucursal con este RUC")
-      expect(document.activeElement).toBe(screen.getByLabelText("RUC"))
+      await screen.findByText("Ya existe una sucursal con esta descripción")
+      expect(document.activeElement).toBe(screen.getByLabelText("Descripción"))
     })
 
     it("error general sin campo: enfoca el aviso", async () => {
@@ -236,6 +246,25 @@ describe("PaginaSucursal", () => {
 
       const aviso = await screen.findByRole("alert")
       expect(aviso.textContent).toContain("Ocurrió un error inesperado")
+      expect(document.activeElement).toBe(aviso)
+    })
+
+    it("409 con errores vacío: muestra el mensaje como error general", async () => {
+      const mensaje =
+        "Ya existe un registro con estos datos; actualice la información e intente nuevamente"
+      fetchSimulado.mockResolvedValue(
+        respuestaApi(null, 409, { mensaje, errores: [] })
+      )
+      const usuario = userEvent.setup()
+      renderizar("/configuracion/sucursales/nueva")
+
+      await llenarObligatorios(usuario)
+      await usuario.click(
+        screen.getByRole("button", { name: "Crear sucursal" })
+      )
+
+      const aviso = await screen.findByRole("alert")
+      expect(aviso.textContent).toContain(mensaje)
       expect(document.activeElement).toBe(aviso)
     })
   })
@@ -461,6 +490,41 @@ describe("PaginaSucursal", () => {
       )
       expect(llamada("PUT", "/api/v1/sucursales/7")).toBe(true)
       expect(llamada("DELETE", "/api/v1/sucursales/7")).toBe(true)
+    })
+
+    it("la última matriz activa: el 409 del DELETE se muestra y no sale de la edición", async () => {
+      const mensaje = "No se puede desactivar la última sucursal matriz activa"
+      fetchSimulado.mockImplementation(async (url, init) => {
+        const ruta = String(url)
+        if (init?.method === "DELETE") {
+          return respuestaApi(null, 409, { mensaje, errores: [] })
+        }
+        if (ruta.endsWith("/certificado-emision"))
+          return respuestaApi(null, 404)
+        if (ruta.endsWith("/combo")) return respuestaApi([])
+        return respuestaApi({ ...sucursal, matriz: true })
+      })
+      const usuario = userEvent.setup()
+      renderizar("/configuracion/sucursales/7")
+
+      await usuario.click(await screen.findByRole("switch", { name: "Estado" }))
+      await usuario.click(
+        screen.getByRole("button", { name: "Guardar cambios" })
+      )
+      const dialogo = await screen.findByRole("alertdialog", {
+        name: "Desactivar sucursal",
+      })
+      await usuario.click(
+        within(dialogo).getByRole("button", { name: "Desactivar" })
+      )
+
+      const aviso = await screen.findByRole("alert")
+      expect(aviso.textContent).toContain(mensaje)
+      expect(llamada("PUT", "/api/v1/sucursales/7")).toBe(true)
+      expect(llamada("DELETE", "/api/v1/sucursales/7")).toBe(true)
+      expect(screen.getByLabelText("Ubicación").textContent).toBe(
+        "/configuracion/sucursales/7"
+      )
     })
 
     it("al cancelar la confirmación no guarda y conserva los cambios", async () => {
@@ -726,6 +790,84 @@ describe("PaginaSucursal", () => {
       )
       expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({
         descri: "Norte 2",
+      })
+    })
+
+    it("el PUT reemplaza el registro: envía todos los campos, también los no editados", async () => {
+      const completa = {
+        ...sucursal,
+        nombreCome: "SAOLAN Norte",
+        telef2: "022999888",
+        contriEspe: "123",
+        obligaCont: true,
+        logoti: "C:/logos/norte.png",
+      }
+      fetchSimulado.mockImplementation(async (url) => {
+        const ruta = String(url)
+        if (ruta.endsWith("/certificado-emision")) {
+          return respuestaApi(null, 404)
+        }
+        if (ruta.endsWith("/combo")) return respuestaApi([])
+        return respuestaApi(completa)
+      })
+      const usuario = userEvent.setup()
+      renderizar("/configuracion/sucursales/7")
+
+      await usuario.type(await screen.findByLabelText("Descripción"), " 2")
+      await usuario.click(
+        screen.getByRole("button", { name: "Guardar cambios" })
+      )
+
+      await vi.waitFor(() =>
+        expect(
+          fetchSimulado.mock.calls.some(
+            ([url, init]) =>
+              String(url) === "/api/v1/sucursales/7" && init?.method === "PUT"
+          )
+        ).toBe(true)
+      )
+      const put = fetchSimulado.mock.calls.find(
+        ([url, init]) =>
+          String(url) === "/api/v1/sucursales/7" && init?.method === "PUT"
+      )
+      // Todos los campos del DTO salvo los que la API ignora en el cuerpo
+      // (sucursalId y estado: SucursalMapeador#actualizarEntidadDesdeDto).
+      const { sucursalId, estado, ...esperado } = completa
+      void sucursalId
+      void estado
+      expect(JSON.parse(String(put?.[1]?.body))).toEqual({
+        ...esperado,
+        descri: "Norte 2",
+      })
+    })
+
+    it("el PUT envía en null los opcionales que la sucursal no tiene", async () => {
+      const usuario = userEvent.setup()
+      renderizar("/configuracion/sucursales/7")
+
+      await usuario.type(await screen.findByLabelText("Descripción"), " 2")
+      await usuario.click(
+        screen.getByRole("button", { name: "Guardar cambios" })
+      )
+
+      await vi.waitFor(() =>
+        expect(
+          fetchSimulado.mock.calls.some(
+            ([url, init]) =>
+              String(url) === "/api/v1/sucursales/7" && init?.method === "PUT"
+          )
+        ).toBe(true)
+      )
+      const put = fetchSimulado.mock.calls.find(
+        ([url, init]) =>
+          String(url) === "/api/v1/sucursales/7" && init?.method === "PUT"
+      )
+      expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({
+        nombreCome: null,
+        telef2: null,
+        contriEspe: null,
+        obligaCont: false,
+        logoti: null,
       })
     })
 

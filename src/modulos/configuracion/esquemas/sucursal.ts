@@ -60,7 +60,8 @@ const opcional = (max: number, mensajeMax: string) =>
   z.string().trim().max(max, mensajeMax)
 
 // Replica las reglas de Bean Validation de SucursalDTO. La validación
-// definitiva la hace el back-end (unicidad de código y RUC, etc.). `estado`
+// definitiva la hace el back-end (unicidad de código y descripción sin
+// distinguir mayúsculas; el RUC puede repetirse entre sucursales). `estado`
 // es de solo lectura en la API (POST crea la sucursal activa): el formulario
 // lo edita y la página lo aplica con DELETE o PUT /{id}/activar.
 export const esquemaSucursalFormulario = z.object({

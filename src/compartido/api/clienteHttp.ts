@@ -9,6 +9,9 @@ const PREFIJO_AUTH = "/auth/"
 // vencido); renovar ahí provocaría un bucle.
 const RUTAS_SIN_RENOVACION = ["/auth/login", "/auth/refresh", "/auth/logout"]
 const NOMBRE_LOCK_REFRESH = "soem-refresh"
+// Espera antes del segundo intento de refresh tras un 401 (ver
+// renovarConReintento).
+const ESPERA_REINTENTO_REFRESH_MS = 300
 const MENSAJE_RENOVACION_FALLIDA =
   "No se pudo conectar con el servidor para renovar la sesión. Intente nuevamente."
 
@@ -77,15 +80,40 @@ function conLockDeRefresh<T>(accion: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * Si el refresh responde 401, otra pestaña pudo rotar la cookie justo antes:
+ * el back-end rechaza el token recién rotado sin revocar la sesión. Se espera
+ * a que el navegador tenga la cookie nueva y se reintenta una sola vez. Otros
+ * fallos (red, 5xx) no se reintentan aquí.
+ */
+async function renovarConReintento(
+  renovar: () => Promise<boolean>
+): Promise<boolean> {
+  try {
+    return await renovar()
+  } catch (error) {
+    if (!(error instanceof ErrorApi && error.estado === 401)) {
+      throw error
+    }
+    await new Promise((resolver) =>
+      setTimeout(resolver, ESPERA_REINTENTO_REFRESH_MS)
+    )
+    return renovar()
+  }
+}
+
+/**
  * Renovación single-flight: el refresh token rota en cada uso, así que todas
- * las llamadas concurrentes comparten la misma promesa.
+ * las llamadas concurrentes comparten la misma promesa (incluido su
+ * reintento), que se libera al terminar con éxito o con error.
  */
 export function renovarSesion(): Promise<ResultadoRenovacion> {
   const actuales = manejadores
   if (!actuales) {
     return Promise.resolve("rechazada")
   }
-  renovacionEnCurso ??= conLockDeRefresh(() => actuales.renovar())
+  renovacionEnCurso ??= conLockDeRefresh(() =>
+    renovarConReintento(actuales.renovar)
+  )
     .then((renovada): ResultadoRenovacion =>
       renovada ? "renovada" : "rechazada"
     )
