@@ -8,7 +8,9 @@ import {
   RUTA_BODEGAS,
   RUTA_NUEVA_BODEGA,
   RUTA_NUEVA_SUCURSAL,
+  RUTA_NUEVO_PARAMETRO,
   RUTA_NUEVO_PRECIO,
+  RUTA_PARAMETROS,
   RUTA_PRECIOS,
   RUTA_SUCURSALES,
 } from "@/modulos/configuracion/constantes"
@@ -110,10 +112,45 @@ const rutasBodegas: RouteObject[] = [
   },
 ]
 
+const menuParametros = {
+  rutaMenu: RUTA_PARAMETROS,
+} satisfies HandleRutaMenu
+
+const rutasParametros: RouteObject[] = [
+  {
+    path: RUTA_PARAMETROS,
+    handle: menuParametros,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaParametros")
+      ).PaginaParametros,
+    }),
+  },
+  {
+    path: RUTA_NUEVO_PARAMETRO,
+    handle: menuParametros,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaParametro")
+      ).PaginaNuevoParametro,
+    }),
+  },
+  {
+    path: `${RUTA_PARAMETROS}/:parametroId`,
+    handle: menuParametros,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaParametro")
+      ).PaginaParametro,
+    }),
+  },
+]
+
 export const rutasConfiguracion: RouteObject[] = [
   ...rutasSucursales,
   ...rutasPrecios,
   ...rutasBodegas,
+  ...rutasParametros,
   // Pantallas del menú registradas en el router (aún sin implementar).
   ...rutasPendientes([
     "/configuracion/certificados-emisor",
@@ -121,7 +158,6 @@ export const rutasConfiguracion: RouteObject[] = [
     "/configuracion/sucursales-bodegas",
     "/configuracion/sucursales-precios",
     "/configuracion/sucursales-parametros",
-    "/configuracion/parametros",
     "/configuracion/personas-parametros",
     "/configuracion/personas",
     "/configuracion/dimms",

@@ -17,3 +17,9 @@ export const RUTA_BODEGAS = "/configuracion/bodegas"
 export const RUTA_NUEVA_BODEGA = `${RUTA_BODEGAS}/nueva`
 
 export const rutaBodega = (bodegaId: number) => `${RUTA_BODEGAS}/${bodegaId}`
+
+export const RUTA_PARAMETROS = "/configuracion/parametros"
+export const RUTA_NUEVO_PARAMETRO = `${RUTA_PARAMETROS}/nuevo`
+
+export const rutaParametro = (parametroId: number) =>
+  `${RUTA_PARAMETROS}/${parametroId}`
