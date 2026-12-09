@@ -5,6 +5,8 @@ import {
   type HandleRutaMenu,
 } from "@/compartido/utilidades/rutasMenu"
 import {
+  RUTA_BODEGAS,
+  RUTA_NUEVA_BODEGA,
   RUTA_NUEVA_SUCURSAL,
   RUTA_NUEVO_PRECIO,
   RUTA_PRECIOS,
@@ -77,13 +79,44 @@ const rutasPrecios: RouteObject[] = [
   },
 ]
 
+const menuBodegas = {
+  rutaMenu: RUTA_BODEGAS,
+} satisfies HandleRutaMenu
+
+const rutasBodegas: RouteObject[] = [
+  {
+    path: RUTA_BODEGAS,
+    handle: menuBodegas,
+    lazy: async () => ({
+      Component: (await import("@/modulos/configuracion/paginas/PaginaBodegas"))
+        .PaginaBodegas,
+    }),
+  },
+  {
+    path: RUTA_NUEVA_BODEGA,
+    handle: menuBodegas,
+    lazy: async () => ({
+      Component: (await import("@/modulos/configuracion/paginas/PaginaBodega"))
+        .PaginaNuevaBodega,
+    }),
+  },
+  {
+    path: `${RUTA_BODEGAS}/:bodegaId`,
+    handle: menuBodegas,
+    lazy: async () => ({
+      Component: (await import("@/modulos/configuracion/paginas/PaginaBodega"))
+        .PaginaBodega,
+    }),
+  },
+]
+
 export const rutasConfiguracion: RouteObject[] = [
   ...rutasSucursales,
   ...rutasPrecios,
+  ...rutasBodegas,
   // Pantallas del menú registradas en el router (aún sin implementar).
   ...rutasPendientes([
     "/configuracion/certificados-emisor",
-    "/configuracion/bodegas",
     "/configuracion/mesas",
     "/configuracion/sucursales-bodegas",
     "/configuracion/sucursales-precios",
