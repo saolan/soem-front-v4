@@ -12,3 +12,8 @@ export const RUTA_PRECIOS = "/configuracion/precios"
 export const RUTA_NUEVO_PRECIO = `${RUTA_PRECIOS}/nuevo`
 
 export const rutaPrecio = (precioId: number) => `${RUTA_PRECIOS}/${precioId}`
+
+export const RUTA_BODEGAS = "/configuracion/bodegas"
+export const RUTA_NUEVA_BODEGA = `${RUTA_BODEGAS}/nueva`
+
+export const rutaBodega = (bodegaId: number) => `${RUTA_BODEGAS}/${bodegaId}`
