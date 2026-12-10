@@ -6,10 +6,12 @@ import {
 } from "@/compartido/utilidades/rutasMenu"
 import {
   RUTA_BODEGAS,
+  RUTA_DIMMS,
   RUTA_FORMAS_PAGO,
   RUTA_NUEVA_BODEGA,
   RUTA_NUEVA_FORMA_PAGO,
   RUTA_NUEVA_SUCURSAL,
+  RUTA_NUEVO_DIMM,
   RUTA_NUEVO_PARAMETRO,
   RUTA_NUEVO_PRECIO,
   RUTA_PARAMETROS,
@@ -182,12 +184,44 @@ const rutasFormasPago: RouteObject[] = [
   },
 ]
 
+const menuDimms = {
+  rutaMenu: RUTA_DIMMS,
+} satisfies HandleRutaMenu
+
+const rutasDimms: RouteObject[] = [
+  {
+    path: RUTA_DIMMS,
+    handle: menuDimms,
+    lazy: async () => ({
+      Component: (await import("@/modulos/configuracion/paginas/PaginaDimms"))
+        .PaginaDimms,
+    }),
+  },
+  {
+    path: RUTA_NUEVO_DIMM,
+    handle: menuDimms,
+    lazy: async () => ({
+      Component: (await import("@/modulos/configuracion/paginas/PaginaDimm"))
+        .PaginaNuevoDimm,
+    }),
+  },
+  {
+    path: `${RUTA_DIMMS}/:dimmId`,
+    handle: menuDimms,
+    lazy: async () => ({
+      Component: (await import("@/modulos/configuracion/paginas/PaginaDimm"))
+        .PaginaDimm,
+    }),
+  },
+]
+
 export const rutasConfiguracion: RouteObject[] = [
   ...rutasSucursales,
   ...rutasPrecios,
   ...rutasBodegas,
   ...rutasParametros,
   ...rutasFormasPago,
+  ...rutasDimms,
   // Pantallas del menú registradas en el router (aún sin implementar).
   ...rutasPendientes([
     "/configuracion/certificados-emisor",
@@ -197,7 +231,6 @@ export const rutasConfiguracion: RouteObject[] = [
     "/configuracion/sucursales-parametros",
     "/configuracion/personas-parametros",
     "/configuracion/personas",
-    "/configuracion/dimms",
     "/configuracion/mapas-niveles",
     "/configuracion/mapas",
     "/configuracion/dimms/modificar-iva",
