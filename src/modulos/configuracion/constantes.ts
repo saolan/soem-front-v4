@@ -29,3 +29,8 @@ export const RUTA_NUEVA_FORMA_PAGO = `${RUTA_FORMAS_PAGO}/nueva`
 
 export const rutaFormaPago = (formPagoId: number) =>
   `${RUTA_FORMAS_PAGO}/${formPagoId}`
+
+export const RUTA_DIMMS = "/configuracion/dimms"
+export const RUTA_NUEVO_DIMM = `${RUTA_DIMMS}/nuevo`
+
+export const rutaDimm = (dimmId: number) => `${RUTA_DIMMS}/${dimmId}`
