@@ -23,3 +23,9 @@ export const RUTA_NUEVO_PARAMETRO = `${RUTA_PARAMETROS}/nuevo`
 
 export const rutaParametro = (parametroId: number) =>
   `${RUTA_PARAMETROS}/${parametroId}`
+
+export const RUTA_FORMAS_PAGO = "/configuracion/formas-pago"
+export const RUTA_NUEVA_FORMA_PAGO = `${RUTA_FORMAS_PAGO}/nueva`
+
+export const rutaFormaPago = (formPagoId: number) =>
+  `${RUTA_FORMAS_PAGO}/${formPagoId}`
