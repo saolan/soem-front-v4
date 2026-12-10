@@ -6,7 +6,9 @@ import {
 } from "@/compartido/utilidades/rutasMenu"
 import {
   RUTA_BODEGAS,
+  RUTA_FORMAS_PAGO,
   RUTA_NUEVA_BODEGA,
+  RUTA_NUEVA_FORMA_PAGO,
   RUTA_NUEVA_SUCURSAL,
   RUTA_NUEVO_PARAMETRO,
   RUTA_NUEVO_PRECIO,
@@ -146,11 +148,46 @@ const rutasParametros: RouteObject[] = [
   },
 ]
 
+const menuFormasPago = {
+  rutaMenu: RUTA_FORMAS_PAGO,
+} satisfies HandleRutaMenu
+
+const rutasFormasPago: RouteObject[] = [
+  {
+    path: RUTA_FORMAS_PAGO,
+    handle: menuFormasPago,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaFormasPago")
+      ).PaginaFormasPago,
+    }),
+  },
+  {
+    path: RUTA_NUEVA_FORMA_PAGO,
+    handle: menuFormasPago,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaFormaPago")
+      ).PaginaNuevaFormaPago,
+    }),
+  },
+  {
+    path: `${RUTA_FORMAS_PAGO}/:formPagoId`,
+    handle: menuFormasPago,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaFormaPago")
+      ).PaginaFormaPago,
+    }),
+  },
+]
+
 export const rutasConfiguracion: RouteObject[] = [
   ...rutasSucursales,
   ...rutasPrecios,
   ...rutasBodegas,
   ...rutasParametros,
+  ...rutasFormasPago,
   // Pantallas del menú registradas en el router (aún sin implementar).
   ...rutasPendientes([
     "/configuracion/certificados-emisor",
@@ -161,7 +198,6 @@ export const rutasConfiguracion: RouteObject[] = [
     "/configuracion/personas-parametros",
     "/configuracion/personas",
     "/configuracion/dimms",
-    "/configuracion/formas-pago",
     "/configuracion/mapas-niveles",
     "/configuracion/mapas",
     "/configuracion/dimms/modificar-iva",
