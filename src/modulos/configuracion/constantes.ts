@@ -34,3 +34,9 @@ export const RUTA_DIMMS = "/configuracion/dimms"
 export const RUTA_NUEVO_DIMM = `${RUTA_DIMMS}/nuevo`
 
 export const rutaDimm = (dimmId: number) => `${RUTA_DIMMS}/${dimmId}`
+
+export const RUTA_DOCUMENTOS = "/configuracion/documentos"
+export const RUTA_NUEVO_DOCUMENTO = `${RUTA_DOCUMENTOS}/nuevo`
+
+export const rutaDocumento = (documentoId: number) =>
+  `${RUTA_DOCUMENTOS}/${documentoId}`
