@@ -19,6 +19,12 @@ export const esquemaComboDTO = z.object({
   etiqueta: z.string(),
 })
 
+// ComboTextoDTO: opción cuyo valor es un texto (dominios cerrados, códigos).
+export const esquemaComboTextoDTO = z.object({
+  valor: z.string(),
+  etiqueta: z.string(),
+})
+
 // Envoltorio RespuestaApi; `datos` se valida aparte con el esquema de cada
 // endpoint.
 export const esquemaRespuestaApi = z.object({
@@ -32,3 +38,4 @@ export const esquemaRespuestaApi = z.object({
 export type ErrorCampo = z.infer<typeof esquemaErrorCampo>
 export type Paginacion = z.infer<typeof esquemaPaginacion>
 export type ComboDTO = z.infer<typeof esquemaComboDTO>
+export type ComboTextoDTO = z.infer<typeof esquemaComboTextoDTO>

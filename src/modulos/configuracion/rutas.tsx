@@ -7,11 +7,13 @@ import {
 import {
   RUTA_BODEGAS,
   RUTA_DIMMS,
+  RUTA_DOCUMENTOS,
   RUTA_FORMAS_PAGO,
   RUTA_NUEVA_BODEGA,
   RUTA_NUEVA_FORMA_PAGO,
   RUTA_NUEVA_SUCURSAL,
   RUTA_NUEVO_DIMM,
+  RUTA_NUEVO_DOCUMENTO,
   RUTA_NUEVO_PARAMETRO,
   RUTA_NUEVO_PRECIO,
   RUTA_PARAMETROS,
@@ -215,6 +217,40 @@ const rutasDimms: RouteObject[] = [
   },
 ]
 
+const menuDocumentos = {
+  rutaMenu: RUTA_DOCUMENTOS,
+} satisfies HandleRutaMenu
+
+const rutasDocumentos: RouteObject[] = [
+  {
+    path: RUTA_DOCUMENTOS,
+    handle: menuDocumentos,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaDocumentos")
+      ).PaginaDocumentos,
+    }),
+  },
+  {
+    path: RUTA_NUEVO_DOCUMENTO,
+    handle: menuDocumentos,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaDocumento")
+      ).PaginaNuevoDocumento,
+    }),
+  },
+  {
+    path: `${RUTA_DOCUMENTOS}/:documentoId`,
+    handle: menuDocumentos,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaDocumento")
+      ).PaginaDocumento,
+    }),
+  },
+]
+
 export const rutasConfiguracion: RouteObject[] = [
   ...rutasSucursales,
   ...rutasPrecios,
@@ -222,6 +258,7 @@ export const rutasConfiguracion: RouteObject[] = [
   ...rutasParametros,
   ...rutasFormasPago,
   ...rutasDimms,
+  ...rutasDocumentos,
   // Pantallas del menú registradas en el router (aún sin implementar).
   ...rutasPendientes([
     "/configuracion/certificados-emisor",
@@ -235,12 +272,5 @@ export const rutasConfiguracion: RouteObject[] = [
     "/configuracion/mapas",
     "/configuracion/dimms/modificar-iva",
     "/configuracion/parametros/registrar-licencia",
-    "/configuracion/documentos",
-    "/configuracion/documentos-ingreso",
-    "/configuracion/documentos-egreso",
-    "/configuracion/documentos-caja",
-    "/configuracion/documentos-movimiento-ingreso",
-    "/configuracion/documentos-movimiento-egreso",
-    "/configuracion/documentos-transaccion",
   ]),
 ]
