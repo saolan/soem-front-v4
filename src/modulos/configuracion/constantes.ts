@@ -40,3 +40,9 @@ export const RUTA_NUEVO_DOCUMENTO = `${RUTA_DOCUMENTOS}/nuevo`
 
 export const rutaDocumento = (documentoId: number) =>
   `${RUTA_DOCUMENTOS}/${documentoId}`
+
+export const RUTA_CERTIFICADOS_EMISOR = "/configuracion/certificados-emisor"
+export const RUTA_NUEVO_CERTIFICADO_EMISOR = `${RUTA_CERTIFICADOS_EMISOR}/nuevo`
+
+export const rutaCertificadoEmisor = (certEmisId: number) =>
+  `${RUTA_CERTIFICADOS_EMISOR}/${certEmisId}`

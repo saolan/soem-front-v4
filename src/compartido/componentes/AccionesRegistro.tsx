@@ -12,6 +12,12 @@ interface PropsAccionesRegistro {
   activo: boolean
   puedeModificar: boolean
   puedeEliminar: boolean
+  /**
+   * Permiso para reactivar el inactivo; por defecto `puedeEliminar` (PUT
+   * /activar). Los recursos que reactivan con el PUT del registro completo
+   * exigen permiso para modificar.
+   */
+  puedeActivar?: boolean
   onEliminar: () => void
   onActivar: () => void
   /** Hay una reactivación en curso (evita envíos duplicados). */
@@ -28,6 +34,7 @@ export function AccionesRegistro({
   activo,
   puedeModificar,
   puedeEliminar,
+  puedeActivar = puedeEliminar,
   onEliminar,
   onActivar,
   activando,
@@ -61,7 +68,7 @@ export function AccionesRegistro({
           <Trash2Icon aria-hidden="true" />
         </BotonIcono>
       )}
-      {puedeEliminar && !activo && (
+      {puedeActivar && !activo && (
         <BotonIcono
           etiqueta="Activar"
           aria-label={`Activar ${descripcion}`}
