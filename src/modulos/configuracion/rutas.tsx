@@ -6,12 +6,14 @@ import {
 } from "@/compartido/utilidades/rutasMenu"
 import {
   RUTA_BODEGAS,
+  RUTA_CERTIFICADOS_EMISOR,
   RUTA_DIMMS,
   RUTA_DOCUMENTOS,
   RUTA_FORMAS_PAGO,
   RUTA_NUEVA_BODEGA,
   RUTA_NUEVA_FORMA_PAGO,
   RUTA_NUEVA_SUCURSAL,
+  RUTA_NUEVO_CERTIFICADO_EMISOR,
   RUTA_NUEVO_DIMM,
   RUTA_NUEVO_DOCUMENTO,
   RUTA_NUEVO_PARAMETRO,
@@ -251,6 +253,40 @@ const rutasDocumentos: RouteObject[] = [
   },
 ]
 
+const menuCertificadosEmisor = {
+  rutaMenu: RUTA_CERTIFICADOS_EMISOR,
+} satisfies HandleRutaMenu
+
+const rutasCertificadosEmisor: RouteObject[] = [
+  {
+    path: RUTA_CERTIFICADOS_EMISOR,
+    handle: menuCertificadosEmisor,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaCertificadosEmisor")
+      ).PaginaCertificadosEmisor,
+    }),
+  },
+  {
+    path: RUTA_NUEVO_CERTIFICADO_EMISOR,
+    handle: menuCertificadosEmisor,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaCertificadoEmisor")
+      ).PaginaNuevoCertificadoEmisor,
+    }),
+  },
+  {
+    path: `${RUTA_CERTIFICADOS_EMISOR}/:certEmisId`,
+    handle: menuCertificadosEmisor,
+    lazy: async () => ({
+      Component: (
+        await import("@/modulos/configuracion/paginas/PaginaCertificadoEmisor")
+      ).PaginaCertificadoEmisor,
+    }),
+  },
+]
+
 export const rutasConfiguracion: RouteObject[] = [
   ...rutasSucursales,
   ...rutasPrecios,
@@ -259,9 +295,9 @@ export const rutasConfiguracion: RouteObject[] = [
   ...rutasFormasPago,
   ...rutasDimms,
   ...rutasDocumentos,
+  ...rutasCertificadosEmisor,
   // Pantallas del menú registradas en el router (aún sin implementar).
   ...rutasPendientes([
-    "/configuracion/certificados-emisor",
     "/configuracion/mesas",
     "/configuracion/sucursales-bodegas",
     "/configuracion/sucursales-precios",
