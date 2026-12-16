@@ -5,7 +5,11 @@ import {
   RUTA_LOGIN,
   RUTA_SELECCION_SUCURSAL,
 } from "@/compartido/sesion/GuardasRuta"
-import { rutasPendientes } from "@/compartido/utilidades/rutasMenu"
+import {
+  rutasPendientes,
+  type HandleRutaMenu,
+} from "@/compartido/utilidades/rutasMenu"
+import { RUTA_MENUS, RUTA_NUEVO_MENU } from "@/modulos/seguridad/constantes"
 
 /** Rutas para usuarios sin sesión. */
 export const rutasPublicasSeguridad: RouteObject[] = [
@@ -40,21 +44,54 @@ export const rutasSesionSeguridad: RouteObject[] = [
   },
 ]
 
-/** Pantallas del menú registradas en el router (aún sin implementar). */
-export const rutasPaginasSeguridad: RouteObject[] = rutasPendientes([
-  "/seguridad/menus",
-  "/seguridad/permisos",
-  "/seguridad/usuarios",
-  "/seguridad/roles",
-  "/seguridad/roles-usuarios",
-  "/seguridad/roles-permisos",
-  "/seguridad/roles-menus",
-  "/seguridad/roles-sucursales",
-  "/seguridad/roles-bodegas",
-  "/seguridad/roles-precios",
-  "/seguridad/roles-documentos",
-  "/seguridad/roles-formas-pago",
-  "/seguridad/secuenciales",
-  "/seguridad/auditorias",
-  "/seguridad/respaldos",
-])
+// Las subrutas (nuevo, edición) se autorizan con la página del menú.
+const menuMenus = { rutaMenu: RUTA_MENUS } satisfies HandleRutaMenu
+
+const rutasMenus: RouteObject[] = [
+  {
+    path: RUTA_MENUS,
+    handle: menuMenus,
+    lazy: async () => ({
+      Component: (await import("@/modulos/seguridad/paginas/PaginaMenus"))
+        .PaginaMenus,
+    }),
+  },
+  {
+    path: RUTA_NUEVO_MENU,
+    handle: menuMenus,
+    lazy: async () => ({
+      Component: (await import("@/modulos/seguridad/paginas/PaginaMenu"))
+        .PaginaNuevoMenu,
+    }),
+  },
+  {
+    path: `${RUTA_MENUS}/:menuId`,
+    handle: menuMenus,
+    lazy: async () => ({
+      Component: (await import("@/modulos/seguridad/paginas/PaginaMenu"))
+        .PaginaMenu,
+    }),
+  },
+]
+
+/** Pantallas del menú del módulo de seguridad. */
+export const rutasPaginasSeguridad: RouteObject[] = [
+  ...rutasMenus,
+  // Pantallas del menú registradas en el router (aún sin implementar).
+  ...rutasPendientes([
+    "/seguridad/permisos",
+    "/seguridad/usuarios",
+    "/seguridad/roles",
+    "/seguridad/roles-usuarios",
+    "/seguridad/roles-permisos",
+    "/seguridad/roles-menus",
+    "/seguridad/roles-sucursales",
+    "/seguridad/roles-bodegas",
+    "/seguridad/roles-precios",
+    "/seguridad/roles-documentos",
+    "/seguridad/roles-formas-pago",
+    "/seguridad/secuenciales",
+    "/seguridad/auditorias",
+    "/seguridad/respaldos",
+  ]),
+]
