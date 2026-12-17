@@ -9,7 +9,12 @@ import {
   rutasPendientes,
   type HandleRutaMenu,
 } from "@/compartido/utilidades/rutasMenu"
-import { RUTA_MENUS, RUTA_NUEVO_MENU } from "@/modulos/seguridad/constantes"
+import {
+  RUTA_MENUS,
+  RUTA_NUEVO_MENU,
+  RUTA_NUEVO_PERMISO,
+  RUTA_PERMISOS,
+} from "@/modulos/seguridad/constantes"
 
 /** Rutas para usuarios sin sesión. */
 export const rutasPublicasSeguridad: RouteObject[] = [
@@ -74,12 +79,41 @@ const rutasMenus: RouteObject[] = [
   },
 ]
 
+const menuPermisos = { rutaMenu: RUTA_PERMISOS } satisfies HandleRutaMenu
+
+const rutasPermisos: RouteObject[] = [
+  {
+    path: RUTA_PERMISOS,
+    handle: menuPermisos,
+    lazy: async () => ({
+      Component: (await import("@/modulos/seguridad/paginas/PaginaPermisos"))
+        .PaginaPermisos,
+    }),
+  },
+  {
+    path: RUTA_NUEVO_PERMISO,
+    handle: menuPermisos,
+    lazy: async () => ({
+      Component: (await import("@/modulos/seguridad/paginas/PaginaPermiso"))
+        .PaginaNuevoPermiso,
+    }),
+  },
+  {
+    path: `${RUTA_PERMISOS}/:permisoId`,
+    handle: menuPermisos,
+    lazy: async () => ({
+      Component: (await import("@/modulos/seguridad/paginas/PaginaPermiso"))
+        .PaginaPermiso,
+    }),
+  },
+]
+
 /** Pantallas del menú del módulo de seguridad. */
 export const rutasPaginasSeguridad: RouteObject[] = [
   ...rutasMenus,
+  ...rutasPermisos,
   // Pantallas del menú registradas en el router (aún sin implementar).
   ...rutasPendientes([
-    "/seguridad/permisos",
     "/seguridad/usuarios",
     "/seguridad/roles",
     "/seguridad/roles-usuarios",
