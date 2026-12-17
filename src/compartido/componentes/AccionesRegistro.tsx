@@ -4,6 +4,41 @@ import { useLocation } from "react-router"
 import { BotonIcono, EnlaceIcono } from "@/compartido/componentes/BotonIcono"
 import { estadoRetorno } from "@/compartido/hooks/useRutaRetorno"
 
+/**
+ * Enlace al detalle de un registro: modificar o, sin permiso, ver. Es la
+ * única acción de la fila en los recursos sin borrado.
+ */
+export function EnlaceDetalleRegistro({
+  descripcion,
+  ruta,
+  puedeModificar,
+}: {
+  /** Texto que identifica el registro en el nombre accesible. */
+  descripcion: string
+  /** Ruta del detalle (edición o consulta). */
+  ruta: string
+  puedeModificar: boolean
+}) {
+  // El detalle vuelve al listado con sus filtros, orden y página.
+  const { search } = useLocation()
+  const accionDetalle = puedeModificar ? "Modificar" : "Ver"
+  return (
+    <EnlaceIcono
+      etiqueta={accionDetalle}
+      ruta={ruta}
+      estado={estadoRetorno(search)}
+      className="text-primary hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent"
+      aria-label={`${accionDetalle} ${descripcion}`}
+    >
+      {puedeModificar ? (
+        <PencilIcon aria-hidden="true" />
+      ) : (
+        <EyeIcon aria-hidden="true" />
+      )}
+    </EnlaceIcono>
+  )
+}
+
 interface PropsAccionesRegistro {
   /** Texto que identifica el registro en los nombres accesibles. */
   descripcion: string
@@ -39,24 +74,13 @@ export function AccionesRegistro({
   onActivar,
   activando,
 }: PropsAccionesRegistro) {
-  // El detalle vuelve al listado con sus filtros, orden y página.
-  const { search } = useLocation()
-  const accionDetalle = puedeModificar ? "Modificar" : "Ver"
   return (
     <div className="flex items-center gap-1">
-      <EnlaceIcono
-        etiqueta={accionDetalle}
+      <EnlaceDetalleRegistro
+        descripcion={descripcion}
         ruta={ruta}
-        estado={estadoRetorno(search)}
-        className="text-primary hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent"
-        aria-label={`${accionDetalle} ${descripcion}`}
-      >
-        {puedeModificar ? (
-          <PencilIcon aria-hidden="true" />
-        ) : (
-          <EyeIcon aria-hidden="true" />
-        )}
-      </EnlaceIcono>
+        puedeModificar={puedeModificar}
+      />
       {/* Borrado lógico: el activo se elimina y el inactivo se reactiva. */}
       {puedeEliminar && activo && (
         <BotonIcono
